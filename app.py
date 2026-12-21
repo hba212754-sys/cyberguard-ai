@@ -2,16 +2,27 @@
 import streamlit as st
 import pandas as pd
 
-# Website configuration
+from detector import detect_threats
+from analyzer import explain_threat
+from report import generate_report
+
+
+# WEBSITE CONFIGURATION
+
 st.set_page_config(
     page_title="CyberGuard AI",
     page_icon="🛡️",
     layout="wide"
 )
 
-# Website heading
+
+# WEBSITE HEADER
+
 st.title("🛡️ CyberGuard AI")
-st.subheader("AI-Powered Cybersecurity Analysis Platform")
+
+st.subheader(
+    "AI-Powered Cybersecurity Analysis Platform"
+)
 
 st.write(
     "Monitor security events, analyse logs "
@@ -20,7 +31,65 @@ st.write(
 
 st.divider()
 
-# Sidebar navigation
+
+# CENTRAL SECURITY LOG MANAGER
+
+st.sidebar.subheader("📂 Security Log Manager")
+
+uploaded_file = st.sidebar.file_uploader(
+    "Upload CSV security logs",
+    type=["csv"],
+    key="central_security_upload"
+)
+
+data = None
+alerts = None
+
+if uploaded_file is not None:
+
+    try:
+
+        data = pd.read_csv(uploaded_file)
+
+        required_columns = [
+            "Username",
+            "Source IP",
+            "Event"
+        ]
+
+        if not all(
+            column in data.columns
+            for column in required_columns
+        ):
+
+            st.sidebar.error(
+                "CSV requires Username, Source IP and Event columns."
+            )
+
+            data = None
+
+        else:
+
+            alerts = detect_threats(data)
+
+            st.sidebar.success(
+                f"{len(data)} events loaded successfully."
+            )
+
+    except Exception as e:
+
+        st.sidebar.error(
+            f"Unable to analyse file: {e}"
+        )
+
+        data = None
+        alerts = None
+
+
+# NAVIGATION
+
+st.sidebar.divider()
+
 st.sidebar.title("Navigation")
 
 page = st.sidebar.radio(
@@ -34,331 +103,259 @@ page = st.sidebar.radio(
     ]
 )
 
-# Dashboard
 
-# Dashboard
+# DASHBOARD
 
 if page == "Dashboard":
 
-    from detector import detect_threats
-
     st.header("📊 Security Analytics Dashboard")
 
-    st.write(
-        "Monitor security events and analyse "
-        "suspicious login activities."
-    )
+    if data is not None:
 
-    uploaded_file = st.file_uploader(
-        "Upload CSV security logs for dashboard analysis",
-        type=["csv"],
-        key="dashboard_upload"
-    )
+        total_events = len(data)
 
-    if uploaded_file is not None:
+        failed_logins = (
+            data["Event"].astype(str).str.strip().str.lower()
+            == "failed login"
+        ).sum()
 
-        try:
+        total_alerts = len(alerts)
 
-            data = pd.read_csv(uploaded_file)
+        high_alerts = (
+            alerts["Severity"] == "High"
+        ).sum() if not alerts.empty else 0
 
-            alerts = detect_threats(data)
+        col1, col2, col3, col4 = st.columns(4)
 
-            # Calculate statistics
+        col1.metric("Total Events", total_events)
 
-            total_events = len(data)
+        col2.metric("Failed Logins", int(failed_logins))
 
-            failed_logins = (
-                data["Event"].astype(str).str.strip().str.lower()
-                == "failed login"
-            ).sum()
+        col3.metric("Threat Alerts", total_alerts)
 
-            total_alerts = len(alerts)
+        col4.metric("High Alerts", int(high_alerts))
 
-            high_alerts = (
-                alerts["Severity"] == "High"
-            ).sum() if not alerts.empty else 0
+        st.divider()
 
-            # Dashboard metrics
+        st.subheader("Login Activity")
 
-            col1, col2, col3, col4 = st.columns(4)
+        st.bar_chart(
+            data["Event"].value_counts()
+        )
 
-            col1.metric("Total Events", total_events)
+        st.subheader("Threat Severity Distribution")
 
-            col2.metric("Failed Logins", int(failed_logins))
+        if not alerts.empty:
 
-            col3.metric("Threat Alerts", total_alerts)
+            st.bar_chart(
+                alerts["Severity"].value_counts()
+            )
 
-            col4.metric("High Alerts", int(high_alerts))
+        else:
 
-            st.divider()
+            st.info("No matching threat alerts detected.")
 
-            # Login activity chart
+        st.subheader("Security Event Records")
 
-            st.subheader("Login Activity")
+        st.dataframe(
+            data,
+            use_container_width=True
+        )
 
-            login_counts = data["Event"].value_counts()
+        st.subheader("Detected Threats")
 
-            st.bar_chart(login_counts)
-
-            # Severity distribution
-
-            st.subheader("Threat Severity Distribution")
-
-            if not alerts.empty:
-
-                severity_counts = alerts[
-                    "Severity"
-                ].value_counts()
-
-                st.bar_chart(severity_counts)
-
-            else:
-
-                st.info("No matching threat alerts detected.")
-
-            # Security event table
-
-            st.subheader("Security Event Records")
+        if not alerts.empty:
 
             st.dataframe(
-                data,
+                alerts,
                 use_container_width=True
             )
 
-            # Threat alerts table
+        else:
 
-            st.subheader("Detected Threats")
-
-            if not alerts.empty:
-
-                st.dataframe(
-                    alerts,
-                    use_container_width=True
-                )
-
-            else:
-
-                st.success("No matching suspicious patterns detected.")
-
-        except Exception as e:
-
-            st.error(f"Dashboard analysis error: {e}")
+            st.success("No matching suspicious patterns detected.")
 
     else:
 
         st.info(
-            "Upload a CSV security log to view "
-            "your security analytics."
+            "Upload a CSV security log using the sidebar "
+            "to view your dashboard."
         )
 
-# Log Analyzer
+
+# LOG ANALYZER
+
 elif page == "Log Analyzer":
 
-    st.header("Security Log Analyzer")
+    st.header("🔍 Security Log Analyzer")
 
-    uploaded_file = st.file_uploader(
-        "Upload your CSV security log",
-        type=["csv"]
-    )
+    if data is not None:
 
-    if uploaded_file is not None:
-        try:
-            data = pd.read_csv(uploaded_file)
+        st.success("Security logs loaded successfully!")
 
-            st.success("File uploaded successfully!")
+        st.write("Total records:", len(data))
 
-            st.write("Uploaded Security Events")
-            st.dataframe(data, use_container_width=True)
+        st.dataframe(
+            data,
+            use_container_width=True
+        )
 
-            st.write("Total records:", len(data))
+    else:
 
-        except Exception:
-            st.error("Unable to read this CSV file.")
+        st.info("Upload security logs using the sidebar.")
 
-# Threat Detection
+
+# THREAT DETECTION
 
 elif page == "Threat Detection":
 
-    from detector import detect_threats
+    st.header("🚨 Threat Detection")
 
-    st.header("Threat Detection")
+    if data is not None:
 
-    uploaded_file = st.file_uploader(
-        "Upload security logs",
-        type=["csv"],
-        key="threat_upload"
-    )
+        st.subheader("Detection Results")
 
-    if uploaded_file is not None:
+        if alerts.empty:
 
-        try:
-            data = pd.read_csv(uploaded_file)
+            st.success(
+                "No matching suspicious patterns detected."
+            )
 
-            alerts = detect_threats(data)
+        else:
 
-            st.subheader("Detection Results")
+            st.metric(
+                "Total Threat Alerts",
+                len(alerts)
+            )
 
-            if alerts.empty:
-                st.success("No matching suspicious patterns detected.")
+            st.dataframe(
+                alerts,
+                use_container_width=True
+            )
 
-            else:
-                st.dataframe(
-                    alerts,
-                    use_container_width=True
-                )
+    else:
 
-                st.metric(
-                    "Threat Alerts",
-                    len(alerts)
-                )
+        st.info("Upload security logs using the sidebar.")
 
-        except Exception as e:
-            st.error(f"Analysis error: {e}")
 
-# AI Assistant
+# AI SECURITY ASSISTANT
+
 elif page == "AI Assistant":
-
-    from analyzer import explain_threat
-    from detector import detect_threats
 
     st.header("🤖 AI Security Assistant")
 
-    st.write(
-        "Upload security logs to receive "
-        "automated security explanations."
-    )
+    if data is not None:
 
-    uploaded_file = st.file_uploader(
-        "Upload CSV security logs",
-        type=["csv"],
-        key="assistant_upload"
-    )
+        st.metric("Total Security Events", len(data))
 
-    if uploaded_file is not None:
+        st.metric("Detected Alerts", len(alerts))
 
-        try:
-            data = pd.read_csv(uploaded_file)
+        if alerts.empty:
 
-            alerts = detect_threats(data)
+            st.success(
+                "No matching suspicious patterns detected."
+            )
 
-            st.subheader("Security Analysis")
+        else:
 
-            st.metric("Total Security Events", len(data))
-            st.metric("Detected Alerts", len(alerts))
+            for index, alert in alerts.iterrows():
 
-            if alerts.empty:
-
-                st.success(
-                    "No matching suspicious patterns detected."
+                result = explain_threat(
+                    alert.to_dict()
                 )
 
-            else:
+                st.divider()
 
-                for index, alert in alerts.iterrows():
+                st.subheader(
+                    f"Security Alert {index + 1}"
+                )
 
-                    result = explain_threat(alert.to_dict())
+                severity = result["Severity"]
 
-                    st.divider()
+                if severity in ["High", "Critical"]:
 
-                    st.subheader(
-                        f"Security Alert {index + 1}"
-                    )
+                    st.error(f"Severity: {severity}")
 
-                    severity = result["Severity"]
+                elif severity == "Medium":
 
-                    if severity in ["High", "Critical"]:
-                        st.error(f"Severity: {severity}")
+                    st.warning(f"Severity: {severity}")
 
-                    elif severity == "Medium":
-                        st.warning(f"Severity: {severity}")
+                else:
 
-                    else:
-                        st.info(f"Severity: {severity}")
+                    st.info(f"Severity: {severity}")
 
-                    col1, col2 = st.columns(2)
+                col1, col2 = st.columns(2)
 
-                    col1.metric(
-                        "Username",
-                        result["Username"]
-                    )
+                col1.metric(
+                    "Username",
+                    result["Username"]
+                )
 
-                    col2.metric(
-                        "Failed Attempts",
-                        result["Failed Attempts"]
-                    )
+                col2.metric(
+                    "Failed Attempts",
+                    result["Failed Attempts"]
+                )
 
-                    st.write("**Source IP:**", result["Source IP"])
+                st.write(
+                    "**Source IP:**",
+                    result["Source IP"]
+                )
 
-                    st.write("### 🔍 Security Explanation")
+                st.subheader("🔍 Security Explanation")
 
-                    st.write(result["Explanation"])
+                st.write(result["Explanation"])
 
-                    st.write("### 🛡️ Investigation Steps")
+                st.subheader("🛡️ Investigation Steps")
 
-                    for item in result["Investigation"]:
-                        st.markdown(f"- {item}")
+                for item in result["Investigation"]:
 
-                    st.write("### ✅ Recommended Action")
+                    st.markdown(f"- {item}")
 
-                    st.info(result["Recommended Action"])
+                st.subheader("✅ Recommended Action")
 
-                    st.caption(result["Status"])
+                st.info(result["Recommended Action"])
 
-        except Exception as e:
+                st.caption(result["Status"])
 
-            st.error(f"Analysis error: {e}")
+    else:
 
-# Reports
+        st.info("Upload security logs using the sidebar.")
+
+
+# REPORT GENERATOR
 
 elif page == "Reports":
 
-    from report import generate_report
-    from detector import detect_threats
-
     st.header("📄 Security Report Generator")
 
-    st.write(
-        "Generate downloadable security analysis reports."
-    )
+    if data is not None:
 
-    uploaded_file = st.file_uploader(
-        "Upload CSV security logs",
-        type=["csv"],
-        key="report_upload"
-    )
+        report_content = generate_report(
+            data,
+            alerts
+        )
 
-    if uploaded_file is not None:
+        st.success("Security report generated!")
 
-        try:
+        st.text_area(
+            "Report Preview",
+            report_content,
+            height=350
+        )
 
-            data = pd.read_csv(uploaded_file)
+        st.download_button(
+            label="Download Security Report",
+            data=report_content,
+            file_name="cyberguard_security_report.txt",
+            mime="text/plain"
+        )
 
-            alerts = detect_threats(data)
+    else:
 
-            report_content = generate_report(
-                data,
-                alerts
-            )
+        st.info("Upload security logs using the sidebar.")
 
-            st.success("Security report generated!")
 
-            st.text_area(
-                "Report Preview",
-                report_content,
-                height=350
-            )
-
-            st.download_button(
-                label="Download Security Report",
-                data=report_content,
-                file_name="cyberguard_security_report.txt",
-                mime="text/plain"
-            )
-
-        except Exception as e:
-
-            st.error(f"Report generation error: {e}")
-
+# FOOTER
 
 st.divider()
 
