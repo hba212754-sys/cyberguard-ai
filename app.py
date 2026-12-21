@@ -115,10 +115,74 @@ elif page == "Threat Detection":
             st.error(f"Analysis error: {e}")
 
 # AI Assistant
+
 elif page == "AI Assistant":
 
-    st.header("AI Security Assistant")
-    st.info("AI explanations will be added in a later step.")
+    from analyzer import explain_threat
+    from detector import detect_threats
+
+    st.header("🤖 AI Security Assistant")
+
+    st.write(
+        "Upload security logs to receive "
+        "automated security explanations."
+    )
+
+    uploaded_file = st.file_uploader(
+        "Upload CSV security logs",
+        type=["csv"],
+        key="assistant_upload"
+    )
+
+    if uploaded_file is not None:
+
+        try:
+            data = pd.read_csv(uploaded_file)
+
+            alerts = detect_threats(data)
+
+            if alerts.empty:
+
+                st.success(
+                    "No matching suspicious patterns detected."
+                )
+
+            else:
+
+                for index, alert in alerts.iterrows():
+
+                    result = explain_threat(alert.to_dict())
+
+                    st.divider()
+
+                    st.subheader(
+                        f"Security Alert {index + 1}"
+                    )
+
+                    st.write(
+                        "Severity:",
+                        result["Severity"]
+                    )
+
+                    st.write(
+                        "Analysis:",
+                        result["Explanation"]
+                    )
+
+                    st.write("Investigation steps:")
+
+                    for item in result["Investigation"]:
+                        st.write("- " + item)
+
+                    st.write(
+                        "Recommended action:",
+                        result["Recommended Action"]
+                    )
+
+        except Exception as e:
+
+            st.error(f"Analysis error: {e}")
+
 
 # Reports
 elif page == "Reports":
