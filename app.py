@@ -4,7 +4,7 @@ import pandas as pd
 
 from detector import detect_threats
 from analyzer import explain_threat
-from report import generate_report
+from ai_assistant import ask_chatgpt
 
 
 # WEBSITE CONFIGURATION
@@ -240,86 +240,63 @@ elif page == "Threat Detection":
 
 # AI SECURITY ASSISTANT
 
+
+# AI SECURITY ASSISTANT
+
 elif page == "AI Assistant":
 
-    st.header("🤖 AI Security Assistant")
+    st.header("🤖 ChatGPT Cybersecurity Assistant")
 
     if data is not None:
 
-        st.metric("Total Security Events", len(data))
+        st.success("Security logs loaded successfully!")
 
+        st.metric("Total Security Events", len(data))
         st.metric("Detected Alerts", len(alerts))
 
-        if alerts.empty:
+        if not alerts.empty:
+            st.subheader("Detected Security Alerts")
+            st.dataframe(alerts, use_container_width=True)
 
-            st.success(
-                "No matching suspicious patterns detected."
-            )
-
-        else:
-
-            for index, alert in alerts.iterrows():
-
-                result = explain_threat(
-                    alert.to_dict()
-                )
-
-                st.divider()
-
-                st.subheader(
-                    f"Security Alert {index + 1}"
-                )
-
-                severity = result["Severity"]
-
-                if severity in ["High", "Critical"]:
-
-                    st.error(f"Severity: {severity}")
-
-                elif severity == "Medium":
-
-                    st.warning(f"Severity: {severity}")
-
-                else:
-
-                    st.info(f"Severity: {severity}")
-
-                col1, col2 = st.columns(2)
-
-                col1.metric(
-                    "Username",
-                    result["Username"]
-                )
-
-                col2.metric(
-                    "Failed Attempts",
-                    result["Failed Attempts"]
-                )
-
-                st.write(
-                    "**Source IP:**",
-                    result["Source IP"]
-                )
-
-                st.subheader("🔍 Security Explanation")
-
-                st.write(result["Explanation"])
-
-                st.subheader("🛡️ Investigation Steps")
-
-                for item in result["Investigation"]:
-
-                    st.markdown(f"- {item}")
-
-                st.subheader("✅ Recommended Action")
-
-                st.info(result["Recommended Action"])
-
-                st.caption(result["Status"])
+        security_context = (
+            f"Total events: {len(data)}\n"
+            f"Detected alerts: {len(alerts)}\n"
+            f"Alert details:\n{alerts.to_string(index=False)}"
+        )
 
     else:
 
-        st.info("Upload security logs using the sidebar.")
+        st.info("You can ask general cybersecurity questions below.")
+
+        security_context = "No security log file has been uploaded."
+
+    st.divider()
+
+    st.subheader("Ask CyberGuard AI")
+
+    question = st.text_area(
+        "Enter your cybersecurity question:",
+        placeholder="Example: Explain how a brute-force attack works."
+    )
+
+    if st.button("Ask ChatGPT"):
+
+        if question.strip():
+
+            with st.spinner("ChatGPT is analysing your question..."):
+
+                answer = ask_chatgpt(
+                    question,
+                    security_context
+                )
+
+            st.subheader("AI Response")
+            st.write(answer)
+
+        else:
+
+            st.warning("Please enter a question.")
+
 
 
 # REPORT GENERATOR
