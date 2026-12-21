@@ -75,10 +75,44 @@ elif page == "Log Analyzer":
             st.error("Unable to read this CSV file.")
 
 # Threat Detection
+
 elif page == "Threat Detection":
 
+    from detector import detect_threats
+
     st.header("Threat Detection")
-    st.info("Detection engine will be added in Step 5.")
+
+    uploaded_file = st.file_uploader(
+        "Upload security logs",
+        type=["csv"],
+        key="threat_upload"
+    )
+
+    if uploaded_file is not None:
+
+        try:
+            data = pd.read_csv(uploaded_file)
+
+            alerts = detect_threats(data)
+
+            st.subheader("Detection Results")
+
+            if alerts.empty:
+                st.success("No matching suspicious patterns detected.")
+
+            else:
+                st.dataframe(
+                    alerts,
+                    use_container_width=True
+                )
+
+                st.metric(
+                    "Threat Alerts",
+                    len(alerts)
+                )
+
+        except Exception as e:
+            st.error(f"Analysis error: {e}")
 
 # AI Assistant
 elif page == "AI Assistant":
