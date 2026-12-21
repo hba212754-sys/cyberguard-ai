@@ -115,7 +115,6 @@ elif page == "Threat Detection":
             st.error(f"Analysis error: {e}")
 
 # AI Assistant
-
 elif page == "AI Assistant":
 
     from analyzer import explain_threat
@@ -141,6 +140,11 @@ elif page == "AI Assistant":
 
             alerts = detect_threats(data)
 
+            st.subheader("Security Analysis")
+
+            st.metric("Total Security Events", len(data))
+            st.metric("Detected Alerts", len(alerts))
+
             if alerts.empty:
 
                 st.success(
@@ -159,30 +163,49 @@ elif page == "AI Assistant":
                         f"Security Alert {index + 1}"
                     )
 
-                    st.write(
-                        "Severity:",
-                        result["Severity"]
+                    severity = result["Severity"]
+
+                    if severity in ["High", "Critical"]:
+                        st.error(f"Severity: {severity}")
+
+                    elif severity == "Medium":
+                        st.warning(f"Severity: {severity}")
+
+                    else:
+                        st.info(f"Severity: {severity}")
+
+                    col1, col2 = st.columns(2)
+
+                    col1.metric(
+                        "Username",
+                        result["Username"]
                     )
 
-                    st.write(
-                        "Analysis:",
-                        result["Explanation"]
+                    col2.metric(
+                        "Failed Attempts",
+                        result["Failed Attempts"]
                     )
 
-                    st.write("Investigation steps:")
+                    st.write("**Source IP:**", result["Source IP"])
+
+                    st.write("### 🔍 Security Explanation")
+
+                    st.write(result["Explanation"])
+
+                    st.write("### 🛡️ Investigation Steps")
 
                     for item in result["Investigation"]:
-                        st.write("- " + item)
+                        st.markdown(f"- {item}")
 
-                    st.write(
-                        "Recommended action:",
-                        result["Recommended Action"]
-                    )
+                    st.write("### ✅ Recommended Action")
+
+                    st.info(result["Recommended Action"])
+
+                    st.caption(result["Status"])
 
         except Exception as e:
 
             st.error(f"Analysis error: {e}")
-
 
 # Reports
 elif page == "Reports":
