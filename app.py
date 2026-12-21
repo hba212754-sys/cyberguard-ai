@@ -309,10 +309,56 @@ elif page == "AI Assistant":
             st.error(f"Analysis error: {e}")
 
 # Reports
+
 elif page == "Reports":
 
-    st.header("Security Reports")
-    st.info("Report generation will be added in a later step.")
+    from report import generate_report
+    from detector import detect_threats
+
+    st.header("📄 Security Report Generator")
+
+    st.write(
+        "Generate downloadable security analysis reports."
+    )
+
+    uploaded_file = st.file_uploader(
+        "Upload CSV security logs",
+        type=["csv"],
+        key="report_upload"
+    )
+
+    if uploaded_file is not None:
+
+        try:
+
+            data = pd.read_csv(uploaded_file)
+
+            alerts = detect_threats(data)
+
+            report_content = generate_report(
+                data,
+                alerts
+            )
+
+            st.success("Security report generated!")
+
+            st.text_area(
+                "Report Preview",
+                report_content,
+                height=350
+            )
+
+            st.download_button(
+                label="Download Security Report",
+                data=report_content,
+                file_name="cyberguard_security_report.txt",
+                mime="text/plain"
+            )
+
+        except Exception as e:
+
+            st.error(f"Report generation error: {e}")
+
 
 st.divider()
 
