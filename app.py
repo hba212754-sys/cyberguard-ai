@@ -1,9 +1,10 @@
-
 import streamlit as st
 import pandas as pd
 
 from detector import detect_threats
 from analyzer import explain_threat
+from report import generate_report
+
 
 
 
