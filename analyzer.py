@@ -48,9 +48,17 @@ def explain_threat(alert):
             "investigation procedures."
         )
 
+    # Create final analysis report
+
     return {
         "Severity": severity,
+        "Username": username,
+        "Source IP": ip,
+        "Failed Attempts": attempts,
+        "Alert": event,
         "Explanation": explanation,
         "Investigation": investigation,
-        "Recommended Action": action
+        "Recommended Action": action,
+        "Status": "Requires investigation"
     }
+
