@@ -35,20 +35,121 @@ page = st.sidebar.radio(
 )
 
 # Dashboard
+
+# Dashboard
+
 if page == "Dashboard":
 
-    st.header("Security Dashboard")
+    from detector import detect_threats
 
-    col1, col2, col3 = st.columns(3)
+    st.header("📊 Security Analytics Dashboard")
 
-    col1.metric("Total Events", "0")
-    col2.metric("Threat Alerts", "0")
-    col3.metric("Critical Alerts", "0")
-
-    st.info(
-        "Welcome to CyberGuard AI. "
-        "Upload security logs to begin analysis."
+    st.write(
+        "Monitor security events and analyse "
+        "suspicious login activities."
     )
+
+    uploaded_file = st.file_uploader(
+        "Upload CSV security logs for dashboard analysis",
+        type=["csv"],
+        key="dashboard_upload"
+    )
+
+    if uploaded_file is not None:
+
+        try:
+
+            data = pd.read_csv(uploaded_file)
+
+            alerts = detect_threats(data)
+
+            # Calculate statistics
+
+            total_events = len(data)
+
+            failed_logins = (
+                data["Event"].astype(str).str.strip().str.lower()
+                == "failed login"
+            ).sum()
+
+            total_alerts = len(alerts)
+
+            high_alerts = (
+                alerts["Severity"] == "High"
+            ).sum() if not alerts.empty else 0
+
+            # Dashboard metrics
+
+            col1, col2, col3, col4 = st.columns(4)
+
+            col1.metric("Total Events", total_events)
+
+            col2.metric("Failed Logins", int(failed_logins))
+
+            col3.metric("Threat Alerts", total_alerts)
+
+            col4.metric("High Alerts", int(high_alerts))
+
+            st.divider()
+
+            # Login activity chart
+
+            st.subheader("Login Activity")
+
+            login_counts = data["Event"].value_counts()
+
+            st.bar_chart(login_counts)
+
+            # Severity distribution
+
+            st.subheader("Threat Severity Distribution")
+
+            if not alerts.empty:
+
+                severity_counts = alerts[
+                    "Severity"
+                ].value_counts()
+
+                st.bar_chart(severity_counts)
+
+            else:
+
+                st.info("No matching threat alerts detected.")
+
+            # Security event table
+
+            st.subheader("Security Event Records")
+
+            st.dataframe(
+                data,
+                use_container_width=True
+            )
+
+            # Threat alerts table
+
+            st.subheader("Detected Threats")
+
+            if not alerts.empty:
+
+                st.dataframe(
+                    alerts,
+                    use_container_width=True
+                )
+
+            else:
+
+                st.success("No matching suspicious patterns detected.")
+
+        except Exception as e:
+
+            st.error(f"Dashboard analysis error: {e}")
+
+    else:
+
+        st.info(
+            "Upload a CSV security log to view "
+            "your security analytics."
+        )
 
 # Log Analyzer
 elif page == "Log Analyzer":
